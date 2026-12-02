@@ -101,6 +101,15 @@ def task_evaluate_model(model, x_test, y_test):
     return accuracy
 
 
+@task(name="Lancement de l'API")
+def task_launch_api():
+    """Lance l'API FastAPI (uvicorn) sur le port 8000."""
+    print("🚀 API disponible sur http://127.0.0.1:8000/docs (Ctrl+C pour arrêter)")
+    run_command(
+        ["uvicorn", "app:app", "--reload", "--host", "0.0.0.0", "--port", "8000"]
+    )
+
+
 # ---------------------------------------------------------------- FLOWS
 @flow(name="install")
 def install_flow():
@@ -139,6 +148,12 @@ def evaluate_flow():
     task_evaluate_model(model, x_test, y_test)
 
 
+@flow(name="api")
+def api_flow():
+    """Flow : lancement de l'API FastAPI."""
+    task_launch_api()
+
+
 @flow(name="all")
 def all_flow():
     """Flow complet : contrôle du code, puis entraînement et évaluation."""
@@ -160,6 +175,7 @@ FLOWS = {
     "entrainement": train_flow,
     "evaluate": evaluate_flow,
     "install": install_flow,
+    "api": api_flow,
 }
 
 
@@ -169,7 +185,7 @@ if __name__ == "__main__":
         "--flow",
         choices=list(FLOWS),
         default="all",
-        help="Flow à lancer (all, code, test, train, evaluate, install)",
+        help="Flow à lancer (all, code, test, train, evaluate, install, api)",
     )
     args = parser.parse_args()
     FLOWS[args.flow]()
