@@ -3,11 +3,17 @@
 import os
 
 import joblib
+import mlflow
+import mlflow.sklearn
 import pandas as pd
 from sklearn.ensemble import RandomForestClassifier
 from sklearn.metrics import accuracy_score, classification_report, confusion_matrix
 from sklearn.model_selection import train_test_split
 from sklearn.preprocessing import LabelEncoder
+
+# Configuration MLflow
+mlflow.set_tracking_uri("sqlite:///mlflow.db")
+mlflow.set_experiment("Churn_Prediction")
 
 
 def prepare_data(csv_path, test_size=0.2, random_state=1):
@@ -42,14 +48,25 @@ def prepare_data(csv_path, test_size=0.2, random_state=1):
 
 
 def train_model(x_train, y_train, n_estimators=100, random_state=42):
-    """Entraîne un RandomForestClassifier et retourne le modèle."""
-    model = RandomForestClassifier(n_estimators=n_estimators, random_state=random_state)
-    model.fit(x_train, y_train)
+    """Entraîne un RandomForestClassifier et le suit avec MLflow."""
+    with mlflow.start_run(run_name="train"):
+        model = RandomForestClassifier(
+            n_estimators=n_estimators, random_state=random_state
+        )
+        model.fit(x_train, y_train)
+
+        mlflow.log_param("n_estimators", n_estimators)
+        mlflow.log_param("random_state", random_state)
+        mlflow.sklearn.log_model(
+            model,
+            name="model",
+            skops_trusted_types=["sklearn.tree._tree.Tree"],
+        )
     return model
 
 
 def evaluate_model(model, x_test, y_test):
-    """Évalue le modèle : accuracy, matrice de confusion, rapport.
+    """Évalue le modèle et enregistre l'accuracy dans MLflow.
 
     Returns:
         float: l'accuracy sur le jeu de test.
@@ -57,8 +74,15 @@ def evaluate_model(model, x_test, y_test):
     y_pred = model.predict(x_test)
     accuracy = accuracy_score(y_test, y_pred)
     print("Accuracy score :", accuracy * 100)
-    print("\nMatrice de confusion :\n", confusion_matrix(y_test, y_pred))
-    print("\nRapport de classification :\n", classification_report(y_test, y_pred))
+    print()
+    print("Matrice de confusion :")
+    print(confusion_matrix(y_test, y_pred))
+    print()
+    print("Rapport de classification :")
+    print(classification_report(y_test, y_pred))
+
+    with mlflow.start_run(run_name="evaluate"):
+        mlflow.log_metric("accuracy", accuracy)
     return accuracy
 
 

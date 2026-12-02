@@ -110,6 +110,24 @@ def task_launch_api():
     )
 
 
+@task(name="Lancement de MLflow")
+def task_launch_mlflow():
+    """Lance l'interface MLflow (backend SQLite) sur le port 5000."""
+    print("📊 MLflow disponible sur http://127.0.0.1:5000 (Ctrl+C pour arrêter)")
+    run_command(
+        [
+            "mlflow",
+            "ui",
+            "--backend-store-uri",
+            "sqlite:///mlflow.db",
+            "--host",
+            "0.0.0.0",
+            "--port",
+            "5000",
+        ]
+    )
+
+
 # ---------------------------------------------------------------- FLOWS
 @flow(name="install")
 def install_flow():
@@ -154,6 +172,12 @@ def api_flow():
     task_launch_api()
 
 
+@flow(name="mlflow")
+def mlflow_flow():
+    """Flow : lancement de l'interface MLflow."""
+    task_launch_mlflow()
+
+
 @flow(name="all")
 def all_flow():
     """Flow complet : contrôle du code, puis entraînement et évaluation."""
@@ -176,6 +200,7 @@ FLOWS = {
     "evaluate": evaluate_flow,
     "install": install_flow,
     "api": api_flow,
+    "mlflow": mlflow_flow,
 }
 
 
@@ -185,7 +210,7 @@ if __name__ == "__main__":
         "--flow",
         choices=list(FLOWS),
         default="all",
-        help="Flow à lancer (all, code, test, train, evaluate, install, api)",
+        help="Flow à lancer (all, code, test, train, evaluate, install, api, mlflow)",
     )
     args = parser.parse_args()
     FLOWS[args.flow]()
